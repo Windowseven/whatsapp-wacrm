@@ -48,21 +48,38 @@ export function PresenceHeartbeat() {
       return "online";
     };
 
+    const isTransientNetworkError = (message: string) =>
+      /failed to fetch|networkerror|load failed|aborted|fetch failed/i.test(
+        message,
+      );
+
     const beat = async () => {
       if (cancelled) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        return;
+      }
       // Coalesce bursts: a tab refocus fires visibilitychange AND focus
       // together, so skip a beat within 1s of the last to avoid two RPCs
       // in the same frame. The 30s interval is never affected.
       const t = Date.now();
       if (t - lastBeatAt < 1_000) return;
       lastBeatAt = t;
-      const { error } = await supabase.rpc("touch_presence", {
-        p_status: currentStatus(),
-      });
-      if (error && !cancelled) {
-        // Non-fatal: presence is best-effort. Log once per failure so a
-        // misconfigured RPC is visible without spamming.
-        console.error("[PresenceHeartbeat] touch_presence failed:", error.message);
+      try {
+        const { error } = await supabase.rpc("touch_presence", {
+          p_status: currentStatus(),
+        });
+        if (error && !cancelled) {
+          if (isTransientNetworkError(error.message ?? "")) return;
+          // Non-fatal: presence is best-effort. Warn without tripping Next's
+          // error overlay on transient or non-critical failures.
+          console.warn("[PresenceHeartbeat] touch_presence failed:", error.message);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : String(err);
+        if (!isTransientNetworkError(msg)) {
+          console.warn("[PresenceHeartbeat] touch_presence failed:", msg);
+        }
       }
     };
 
@@ -86,6 +103,7 @@ export function PresenceHeartbeat() {
     };
     document.addEventListener("visibilitychange", onReturn);
     window.addEventListener("focus", onReturn);
+    window.addEventListener("online", onReturn);
 
     void beat();
     const interval = setInterval(() => void beat(), HEARTBEAT_MS);
@@ -98,6 +116,7 @@ export function PresenceHeartbeat() {
       );
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("focus", onReturn);
+      window.removeEventListener("online", onReturn);
     };
   }, [accountId]);
 

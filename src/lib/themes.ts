@@ -14,18 +14,19 @@
  */
 
 export const THEME_IDS = [
-  "violet",
+  "orbit",
   "emerald",
   "cobalt",
   "amber",
   "rose",
+  "violet",
 ] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
-export const DEFAULT_THEME: ThemeId = "violet";
+export const DEFAULT_THEME: ThemeId = "orbit";
 
-export const STORAGE_KEY = "wacrm.theme";
+export const STORAGE_KEY = "orbit.theme";
 
 /**
  * MODE — the light/dark dimension, orthogonal to the accent theme.
@@ -68,9 +69,15 @@ export interface ThemeMeta {
 
 export const THEMES: ReadonlyArray<ThemeMeta> = [
   {
+    id: "orbit",
+    name: "ORBIT Green",
+    tagline: "The default — familiar WhatsApp green & deep teal.",
+    swatch: "#00A884",
+  },
+  {
     id: "violet",
     name: "Violet",
-    tagline: "The default — confident, slightly playful.",
+    tagline: "Confident, slightly playful.",
     swatch: "oklch(0.526 0.247 293)",
   },
   {

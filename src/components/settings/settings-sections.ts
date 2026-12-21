@@ -47,21 +47,22 @@ export interface SectionMeta {
   label: string;
   icon: LucideIcon;
   group: 'top' | 'account' | 'workspace';
+  adminOnly?: boolean;
 }
 
 export const SECTION_META: Record<SettingsSection, SectionMeta> = {
-  overview: { id: 'overview', label: 'Overview', icon: LayoutGrid, group: 'top' },
+  overview: { id: 'overview', label: 'Overview', icon: LayoutGrid, group: 'top', adminOnly: true },
   profile: { id: 'profile', label: 'Your profile', icon: User, group: 'account' },
   security: { id: 'security', label: 'Login & security', icon: Shield, group: 'account' },
   appearance: { id: 'appearance', label: 'Appearance', icon: Palette, group: 'account' },
-  whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace' },
-  templates: { id: 'templates', label: 'Templates', icon: FileText, group: 'workspace' },
+  whatsapp: { id: 'whatsapp', label: 'WhatsApp', icon: PlugZap, group: 'workspace', adminOnly: true },
+  templates: { id: 'templates', label: 'Templates', icon: FileText, group: 'workspace', adminOnly: true },
   'quick-replies': { id: 'quick-replies', label: 'Quick replies', icon: Zap, group: 'workspace' },
-  inbox: { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'workspace' },
-  fields: { id: 'fields', label: 'Fields & tags', icon: Tags, group: 'workspace' },
-  deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace' },
-  members: { id: 'members', label: 'Team members', icon: UsersRound, group: 'workspace' },
-  api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace' },
+  inbox: { id: 'inbox', label: 'Inbox', icon: Inbox, group: 'workspace', adminOnly: true },
+  fields: { id: 'fields', label: 'Fields & tags', icon: Tags, group: 'workspace', adminOnly: true },
+  deals: { id: 'deals', label: 'Deals & currency', icon: Coins, group: 'workspace', adminOnly: true },
+  members: { id: 'members', label: 'Team members', icon: UsersRound, group: 'workspace', adminOnly: true },
+  api: { id: 'api', label: 'API keys', icon: KeyRound, group: 'workspace', adminOnly: true },
 };
 
 export const RAIL_GROUPS: { label: string | null; group: SectionMeta['group'] }[] = [
@@ -80,8 +81,18 @@ function isSection(value: string | null): value is SettingsSection {
  * merged "Fields & tags" section). Anything unknown falls back to the
  * Overview landing.
  */
-export function resolveSection(raw: string | null): SettingsSection {
-  if (raw === 'tags' || raw === 'custom-fields') return 'fields';
-  if (isSection(raw)) return raw;
-  return DEFAULT_SECTION;
+export function resolveSection(
+  raw: string | null,
+  isAdmin = true,
+): SettingsSection {
+  let candidate: SettingsSection = DEFAULT_SECTION;
+  if (raw === 'tags' || raw === 'custom-fields') {
+    candidate = 'fields';
+  } else if (isSection(raw)) {
+    candidate = raw;
+  }
+  if (!isAdmin && SECTION_META[candidate].adminOnly) {
+    return 'profile';
+  }
+  return candidate;
 }
